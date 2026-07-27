@@ -1,0 +1,12 @@
+spec_version: 1
+id: dr-2
+proposal_id: mp-2
+needs:
+  events: [tasting_note_added]
+  grain: daily
+  columns: [cohort_date, new_users, tasting_users, d7_retained_all, d7_retained_tasting]
+  window: {start: 2026-06-01, end: 2026-07-26}
+  filters: []
+  comparison: baseline_vs_post
+return_format: csv
+status: fulfilled

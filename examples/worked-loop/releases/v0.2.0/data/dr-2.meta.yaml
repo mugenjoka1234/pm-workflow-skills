@@ -1,0 +1,11 @@
+spec_version: 1
+request_id: dr-2
+fulfilled_at: 2026-07-27T09:00:00Z
+fulfilled_by: warehouse-readonly-role (analytics.d7_retention_cohorts)
+row_count: 49
+caveats: >
+  Rows run cohort_date 2026-06-01 through 2026-07-19 only. A cohort needs 7 full days
+  after cohort_date to have a valid d7 read, and the warehouse's data only runs through
+  2026-07-26, so cohort_date 2026-07-20 onward has no matured d7 figure and was not
+  extracted rather than emitted with a null/partial column. Every row present has a
+  final d7 number.

@@ -1,0 +1,12 @@
+spec_version: 1
+id: dr-3
+proposal_id: mp-3
+needs:
+  events: [signup_completed]
+  grain: daily
+  columns: [date, visitors, signups]
+  window: {start: 2026-06-01, end: 2026-07-26}
+  filters: []
+  comparison: baseline_vs_post
+return_format: csv
+status: fulfilled

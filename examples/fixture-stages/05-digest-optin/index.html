@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>brewlog</title>
+</head>
+<body>
+  <header class="hero">
+    <h1>brewlog</h1>
+    <p>Log every brew. Taste the difference.</p>
+  </header>
+
+  <section id="signup">
+    <h2>Get started</h2>
+    <a href="#signup" id="signup-link">Sign up</a>
+  </section>
+
+  <section id="brew-log">
+    <h2>Log a brew</h2>
+    <button id="start-timer">Start timer</button>
+    <button id="save-brew">Save brew</button>
+  </section>
+
+  <section id="tasting-notes">
+    <h2>Tasting notes</h2>
+    <textarea id="note-text"></textarea>
+    <button id="save-note">Save note</button>
+  </section>
+  <section id="digest">
+    <h2>Weekly digest</h2>
+    <label><input type="checkbox" id="digest-opt-in"> Email me a weekly recap</label>
+  </section>
+
+  <script src="app/analytics.js" type="module"></script>
+  <script src="app/signup.js" type="module"></script>
+  <script src="app/brew.js" type="module"></script>
+  <script src="app/tasting.js" type="module"></script>
+  <script src="app/digest.js" type="module"></script>
+</body>
+</html>

@@ -1,0 +1,110 @@
+spec_version: 1
+release_id: v0.2.0
+proposals:
+  - id: mp-1
+    change_id: chg-1
+    primary_metric:
+      name: tasting_note_adoption
+      definition: >
+        share of weekly active users (WAU) who fire tasting_note_added at least once
+        during the week
+      event: tasting_note_added
+    guardrails:
+      - {name: brew_log_volume, event: brew_logged, direction: not_down}
+    expected_direction: up
+    window:
+      baseline: {start: 2026-06-01, end: 2026-06-30}
+      post: {start: 2026-07-02, end: 2026-07-26}
+    segment: all_users
+    rationale: >
+      New capability with no prior baseline to compare against — success is adoption into
+      a recurring weekly habit, not a first-day novelty spike, hence the weekly-active
+      framing rather than a raw event count. tasting_note_added is registered and active
+      in tracking-plan.yaml and its semantics (a note attached to a brew log entry)
+      directly cover this change's user-visible effect. Guardrail: adding a tasting-note
+      step to the brew-logging flow could add enough friction that some users abandon the
+      log entirely rather than just skip the note — watch that brew_log_volume doesn't
+      fall.
+    data_requests: [dr-1]
+  - id: mp-2
+    change_id: chg-1
+    primary_metric:
+      name: d7_retention_tasting_vs_all
+      definition: >
+        d7 return rate of new-user signup cohorts who fire tasting_note_added within
+        their first week, compared to the same cohort's overall d7 return rate
+      event: tasting_note_added
+    guardrails: []
+    expected_direction: up
+    window:
+      baseline: {start: 2026-06-01, end: 2026-06-30}
+      post: {start: 2026-07-02, end: 2026-07-26}
+    segment: new_user_cohorts
+    rationale: >
+      Observational follow-on question, not a second behavior change to guard: does
+      taking the extra step of adding a tasting note correlate with a cohort returning at
+      day 7? Framed as a within-cohort split (tasting-note takers vs. the same cohort
+      overall) rather than a flat comparison, since the two groups aren't randomly
+      assigned — any gap here is correlational (more-invested users may both take notes
+      and retain better, independent of notes causing it), not causal, and should be read
+      as a hypothesis to test properly rather than a verdict. No guardrail: this proposal
+      doesn't ship a behavior of its own that could regress something else — chg-1's
+      guardrail already lives on mp-1. If the readout comes back inconclusive, hand it to
+      designing-experiments for a proper randomized test rather than re-reading the same
+      cohorts.
+    data_requests: [dr-2]
+  - id: mp-3
+    change_id: chg-2
+    primary_metric:
+      name: signup_conversion
+      definition: >
+        share of visitors who fire signup_completed the same day (signups / visitors,
+        daily)
+      event: signup_completed
+    guardrails:
+      - {name: brew_log_volume, event: brew_logged, direction: not_down}
+    expected_direction: up
+    window:
+      baseline: {start: 2026-06-01, end: 2026-06-30}
+      post: {start: 2026-07-02, end: 2026-07-26}
+    segment: all_visitors
+    rationale: >
+      Collapsing two signup steps into one removes friction that was very likely
+      suppressing completion — expect visitor-to-signup conversion to rise. Guardrail:
+      cutting a step could also let through lower-intent signups who complete but never
+      actually engage; the precise per-cohort read (did these specific new signups later
+      log a brew) needs a warehouse join this request doesn't ask for, so as a coarser
+      systemic proxy we watch that overall brew_log_volume doesn't drop in the post
+      window — a broad-based dip would be an early sign the simplified flow broke
+      something downstream rather than simply converting more people.
+    data_requests: [dr-3, dr-4]
+  - id: mp-4
+    change_id: chg-3
+    primary_metric:
+      name: brew_log_duplicate_rate
+      definition: >
+        share of brew_logged events flagged as a duplicate save of an already-logged
+        brew (duplicates / brews_logged, daily)
+      event: brew_logged
+    guardrails:
+      - {name: brew_log_volume, event: brew_logged, direction: not_down}
+    expected_direction: down
+    window:
+      baseline: {start: 2026-06-01, end: 2026-06-30}
+      post: {start: 2026-07-02, end: 2026-07-26}
+    segment: all_users
+    rationale: >
+      The dedupe guard should suppress the duplicate second log (a timed brew that's also
+      manually saved) without touching the legitimate first log, so
+      brew_log_duplicate_rate should fall while brew_log_volume holds steady. Guardrail:
+      if volume also drops, the guard is over-suppressing legitimate saves, not just
+      duplicates — that would be a false win on the primary metric.
+    data_requests: [dr-4]
+gaps:
+  - change_id: chg-4
+    note: >
+      digest_opt_in fires from app/digest.js but is not present in
+      signals/tracking-plan.yaml — an unregistered event, so no metric can be proposed
+      against it. Register digest_opt_in in tracking-plan.yaml (status: active, with its
+      trigger and properties) and confirm the intended properties before this change
+      becomes measurable.

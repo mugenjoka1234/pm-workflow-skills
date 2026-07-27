@@ -1,0 +1,46 @@
+spec_version: 1
+release_id: v0.2.0
+proposals:
+  - id: mp-1
+    change_id: chg-1
+    primary_metric:
+      name: tasting_note_adoption
+      definition: share of weekly active users adding >=1 tasting note
+      event: tasting_note_added
+    guardrails:
+      - {name: brew_log_volume, event: brew_logged, direction: not_down}
+    expected_direction: up
+    window:
+      baseline: {start: 2026-06-01, end: 2026-06-30}
+      post: {start: 2026-07-02, end: 2026-07-26}
+    segment: all_users
+    rationale: >
+      New capability; success is adoption into the weekly habit, not raw event volume.
+    data_requests: [dr-1]
+  - id: mp-2
+    change_id: chg-2
+    primary_metric:
+      name: brew_log_volume
+      definition: weekly count of brew_logged events, deduplicated by client-generated save id
+      event: brew_logged
+    guardrails:
+      - {name: brew_log_duplicate_rate, event: brew_logged, direction: down}
+    expected_direction: not_down
+    window:
+      baseline: {start: 2026-06-01, end: 2026-06-30}
+      post: {start: 2026-07-02, end: 2026-07-26}
+    segment: all_users
+    rationale: >
+      Duplicate-save fix should not suppress legitimate logging; brew_log_volume should hold
+      steady while brew_log_duplicate_rate falls.
+    data_requests: [dr-2]
+gaps:
+  - change_id: chg-5
+    note: >
+      digest_opt_in is instrumented in app/digest.js but absent from tracking-plan.yaml;
+      register it and backfill before this change is measurable.
+  - change_id: chg-3
+    note: >
+      chg-3 touches referral_sent, which is marked status: deprecated in tracking-plan.yaml;
+      proposing a metric on a deprecated event would measure a signal slated for removal —
+      confirm the re-instrumentation plan before proposing.

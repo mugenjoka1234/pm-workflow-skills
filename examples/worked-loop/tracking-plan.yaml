@@ -1,0 +1,23 @@
+spec_version: 1
+project: brewlog
+events:
+  - name: signup_started
+    status: active
+    triggers: [app/signup.js]
+    properties: [method]
+  - name: signup_step_completed
+    status: active
+    triggers: [app/signup.js]
+    properties: [step]
+  - name: signup_completed
+    status: active
+    triggers: [app/signup.js]
+    properties: [steps]
+  - name: brew_logged
+    status: active
+    triggers: [app/brew.js]
+    properties: [method, duration_s]
+  - name: tasting_note_added
+    status: active
+    triggers: [app/tasting.js]
+    properties: [chars]

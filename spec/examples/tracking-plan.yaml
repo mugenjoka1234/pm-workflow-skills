@@ -1,0 +1,23 @@
+spec_version: 1
+project: brewlog
+events:
+  - name: signup_completed
+    status: active
+    triggers: [app/signup.js]
+    properties: [steps]
+  - name: tasting_note_added
+    status: active
+    triggers: [app/tasting_notes.js]
+    properties: [note_length, rating]
+  - name: brew_logged
+    status: active
+    triggers: [app/brew_log.js]
+    properties: [brew_id, style]
+  - name: referral_sent
+    status: deprecated
+    triggers: [app/referrals.js]
+    properties: [channel]
+  - name: notification_opt_out
+    status: active
+    triggers: [app/notifications.js]
+    properties: [channel]

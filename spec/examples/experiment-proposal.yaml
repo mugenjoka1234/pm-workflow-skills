@@ -1,0 +1,23 @@
+spec_version: 1
+id: exp-1
+proposal_id: mp-1
+hypothesis: >
+  Prompting for a tasting note right after brew completion increases d7 retention
+  of new brewers by making the log personally valuable.
+variants:
+  - {name: control, description: no prompt}
+  - {name: prompt-after-brew, description: one-tap tasting note prompt on brew completion}
+primary_metric: {name: d7_retention_new_brewers, event: brew_logged}
+guardrail_metrics:
+  - {name: brews_per_user, event: brew_logged, direction: not_down}
+  - {name: notification_opt_out_rate, event: notification_opt_out, direction: not_up}
+power:
+  baseline_rate: 0.22
+  mde_relative: 0.10
+  alpha: 0.05
+  power: 0.8
+  n_per_arm: 0
+  est_duration_days: 0
+decision_rule: >
+  Ship if primary significant at alpha with guardrails not degraded; kill otherwise.
+  Registered before data collection.

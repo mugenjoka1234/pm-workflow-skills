@@ -1,0 +1,31 @@
+spec_version: 1
+id: exp-1
+proposal_id: mp-2
+hypothesis: >
+  Prompting new brewers for a tasting note immediately after their brew finishes
+  increases d7 retention, because logging a personal tasting impression while the
+  memory is freshest turns a one-off brew into a record worth coming back to check —
+  giving the brewer a concrete reason to return within the week, rather than merely
+  adding one more event to the log.
+variants:
+  - {name: control, description: no prompt; brew-completion screen unchanged}
+  - {name: prompt-after-brew, description: one-tap tasting-note prompt shown on the brew-completion screen immediately after brew finishes}
+primary_metric:
+  name: d7_retention_new_brewers
+  event: brew_logged
+guardrail_metrics:
+  - {name: brew_log_volume, event: brew_logged, direction: not_down}
+power:
+  baseline_rate: 0.221
+  mde_relative: 0.10
+  alpha: 0.05
+  power: 0.8
+  n_per_arm: 5724
+  est_duration_days: 273
+decision_rule: >
+  Ship prompt-after-brew if d7_retention_new_brewers is significantly higher in the
+  treatment arm than control at alpha=0.05 (two-sided) AND brew_log_volume in
+  treatment is not down relative to control. Kill (do not ship) if the primary
+  metric shows no significant lift, or if it lifts but brew_log_volume drops in
+  treatment (a guardrail failure overrides a primary win). Registered before data
+  collection; not to be revised once results are in.

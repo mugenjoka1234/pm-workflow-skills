@@ -1,0 +1,28 @@
+{
+  "spec_version": 1,
+  "release_id": "v0.2.0",
+  "window": {"from_ref": "v0.1.0", "to_ref": "v0.2.0", "start": "2026-07-01", "end": "2026-07-01"},
+  "changes": [
+    {
+      "id": "chg-1",
+      "summary": "Tasting notes can be attached to any brew log entry",
+      "type": "feature",
+      "commits": ["abc1234"],
+      "surfaces": ["brew log"],
+      "events_touched": [{"name": "tasting_note_added", "registered": true}],
+      "flags_touched": [],
+      "uncertainty": []
+    },
+    {
+      "id": "chg-2",
+      "summary": "Brew log entries no longer duplicate when saved twice within one second",
+      "type": "fix",
+      "commits": ["jkl3456"],
+      "surfaces": ["brew log"],
+      "events_touched": [{"name": "brew_logged", "registered": true}],
+      "flags_touched": [],
+      "uncertainty": []
+    }
+  ],
+  "excluded": {"low_signal_commits": [{"sha": "def5678", "subject": "chore: bump build tooling"}, {"sha": "mno7890", "subject": "docs: fix typo in README"}]}
+}

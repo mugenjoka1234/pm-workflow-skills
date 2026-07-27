@@ -1,0 +1,12 @@
+spec_version: 1
+id: dr-1
+proposal_id: mp-1
+needs:
+  events: [tasting_note_added]
+  grain: weekly
+  columns: [week_start, wau, tasting_note_users]
+  window: {start: 2026-06-01, end: 2026-07-26}
+  filters: []
+  comparison: baseline_vs_post
+return_format: csv
+status: open

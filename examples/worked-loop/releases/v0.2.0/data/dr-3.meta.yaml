@@ -1,0 +1,9 @@
+spec_version: 1
+request_id: dr-3
+fulfilled_at: 2026-07-27T09:00:00Z
+fulfilled_by: warehouse-readonly-role (analytics.daily_signup_funnel)
+row_count: 56
+caveats: >
+  Rows run 2026-06-01 through 2026-07-26 inclusive, one row per calendar day, no gaps.
+  2026-07-01 (ship day) is included in the extract but should be excluded from both the
+  baseline and post comparisons — it mixes pre- and post-change code.

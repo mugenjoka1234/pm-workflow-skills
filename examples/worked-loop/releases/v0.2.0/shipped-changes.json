@@ -1,0 +1,70 @@
+{
+  "spec_version": 1,
+  "release_id": "v0.2.0",
+  "window": {
+    "from_ref": "v0.1.0",
+    "to_ref": "v0.2.0",
+    "start": "2026-07-01",
+    "end": "2026-07-01"
+  },
+  "changes": [
+    {
+      "id": "chg-1",
+      "summary": "Users can now attach a tasting note to a brew log entry via a new 'Tasting notes' section; notes are saved with their character count.",
+      "type": "feature",
+      "commits": ["6d904248b742fc687501e7afb59c8d4489571a75"],
+      "surfaces": ["tasting notes"],
+      "events_touched": [
+        {"name": "tasting_note_added", "registered": true}
+      ],
+      "flags_touched": [],
+      "uncertainty": []
+    },
+    {
+      "id": "chg-2",
+      "summary": "Signup collapsed from a two-step wizard (email step, then password step) to a single one-step form.",
+      "type": "feature",
+      "commits": ["89fa16e5af8b5d20d2d3d816f29bfd41ac25340e"],
+      "surfaces": ["signup"],
+      "events_touched": [
+        {"name": "signup_completed", "registered": true},
+        {"name": "signup_step_completed", "registered": true}
+      ],
+      "flags_touched": [],
+      "uncertainty": [
+        "This change removes the only call sites (submitStepOne/submitStepTwo) that fired signup_step_completed, but tracking-plan.yaml still lists signup_step_completed as status: active. The event is technically 'registered' but no longer fired anywhere in the codebase after this change — plan drift in the opposite direction from the usual case. Consider deprecating signup_step_completed in tracking-plan.yaml or confirming no other caller still fires it."
+      ]
+    },
+    {
+      "id": "chg-3",
+      "summary": "Fixed a bug where a timed brew that was also manually saved logged brew_logged twice; a dedupe guard now suppresses the second log.",
+      "type": "fix",
+      "commits": ["d9b106121cddf29ae24c449427ed0166eed7452e"],
+      "surfaces": ["brew log"],
+      "events_touched": [
+        {"name": "brew_logged", "registered": true}
+      ],
+      "flags_touched": [],
+      "uncertainty": []
+    },
+    {
+      "id": "chg-4",
+      "summary": "Added a weekly digest opt-in checkbox; opting in fires a digest_opt_in event.",
+      "type": "feature",
+      "commits": ["b0589afd3bb9eb46c4b17c98546d6371e66a6991"],
+      "surfaces": ["digest"],
+      "events_touched": [
+        {"name": "digest_opt_in", "registered": false}
+      ],
+      "flags_touched": [],
+      "uncertainty": [
+        "digest_opt_in fires from app/digest.js but is not present in signals/tracking-plan.yaml (the source file's own comment flags this: 'not yet added to signals/tracking-plan.yaml'). Tracking-plan drift — needs to be added before this event's data can be trusted downstream."
+      ]
+    }
+  ],
+  "excluded": {
+    "low_signal_commits": [
+      {"sha": "35304d82dcfa1d413ff8aab25f064c053bf14a58", "subject": "chore: bump build tooling"}
+    ]
+  }
+}

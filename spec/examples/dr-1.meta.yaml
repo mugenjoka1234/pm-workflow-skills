@@ -1,0 +1,9 @@
+spec_version: 1
+request_id: dr-1
+fulfilled_at: 2026-07-26T18:00:00Z
+fulfilled_by: data-eng@brewlog
+row_count: 8
+caveats: >
+  Weekly grain buckets Monday-start; the week of 2026-06-29 spans the baseline/post boundary
+  and is reported in the baseline window only. Source: warehouse.brewlog_events via the
+  read-only brewlog_ro role (see docs/data-access-guardrails.md).

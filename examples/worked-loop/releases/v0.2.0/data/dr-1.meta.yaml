@@ -1,0 +1,9 @@
+spec_version: 1
+request_id: dr-1
+fulfilled_at: 2026-07-27T09:00:00Z
+fulfilled_by: warehouse-readonly-role (analytics.weekly_tasting_adoption)
+row_count: 8
+caveats: >
+  week_start 2026-06-29 straddles the 2026-07-01 ship day (the window it covers runs
+  2026-06-29 through 2026-07-05) — do not treat it as a clean baseline or post week.
+  All other weeks fall entirely on one side of the ship day.
