@@ -29,6 +29,23 @@ Requires the `claude` CLI (authenticated) and `pip install pyyaml`. Results land
 
 In CI: the `skill-evals` workflow (manual trigger — Actions tab → skill-evals → Run workflow) runs the deterministic suite then the eval suite; needs an `ANTHROPIC_API_KEY` repo secret.
 
+## Cross-model validation
+
+Model separation lives in two places here, and it's worth being precise about which is which:
+
+- **The validator is not a model.** `grade.py` scores against designed ground truth deterministically, so the executing model can never grade its own work — stronger independence than swapping in a second LLM as judge, for every check we currently make.
+- **The executor is pluggable.** `EVAL_RUNTIME` picks which agent *follows* the skills. Running a second family answers a different question than re-running Claude: not "did this skill edit regress?" but "are these SKILL.mds model-portable, or do they secretly rely on the habits of the family that wrote them?" The eval prompts point at SKILL.md file paths directly (no Claude-specific skill discovery), so any file-reading, shell-running headless agent can execute them.
+
+```bash
+bash evals/run.sh                                   # Claude executor (default: sonnet)
+EVAL_RUNTIME=gemini bash evals/run.sh               # Gemini executor (default: gemini-2.5-pro)
+EVAL_RUNTIME=gemini EVAL_MODEL=gemini-2.5-flash bash evals/run.sh s1-writing-release-notes
+```
+
+Gemini runs need the `gemini` CLI (`npm i -g @google/gemini-cli`) with working auth — either `GEMINI_API_KEY` set, or an interactive `gemini` login once (check `~/.gemini/settings.json`'s `security.auth.selectedType` matches how you authenticate). The runner sets `GEMINI_CLI_TRUST_WORKSPACE=true` and `--approval-mode yolo` for the throwaway sandbox. Cost roll-up only aggregates for Claude runs (Gemini's headless output carries no usage JSON).
+
+A sensible cadence: Claude-executor suite on every skill edit (regression), Gemini-executor suite before tagging a release (portability). Adding another runtime (Codex, an Ollama-backed CLI, etc.) is one `case` branch in `run.sh`'s `run_agent` — the contract is only "read files, write files, run shell, accept a prompt non-interactively."
+
 ## Reading a failure
 
 `grade.py` output lists every check with evidence. A **hard** failure means an agent following the SKILL.md as written produced an artifact that contradicts the fixture's designed truth — treat it like a failing test: either the skill edit regressed behavior, or the check encodes an assumption the skill legitimately changed (then update `ground-truth.json`/`grade.py` in the same commit, and say why).

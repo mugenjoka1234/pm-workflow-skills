@@ -1,18 +1,55 @@
 #!/bin/bash
 # Headless eval runner for the ship-to-signal skills.
-# Usage: evals/run.sh [case-id|all]   (env: EVAL_MODEL=sonnet, EVAL_MAX_TURNS=100, EVAL_OUT=dir)
-# Each case: fresh fixture sandbox -> seed frozen upstream artifacts -> claude -p per prompt -> deterministic grade.
+# Usage: evals/run.sh [case-id|all]
+# Env: EVAL_RUNTIME=claude|gemini (executor agent), EVAL_MODEL, EVAL_MAX_TURNS=100, EVAL_OUT=dir
+# Each case: fresh fixture sandbox -> seed frozen upstream artifacts -> one headless agent per prompt -> deterministic grade.
+# The grader is model-free; EVAL_RUNTIME picks which model FOLLOWS the skills, so a second
+# family (gemini) is a portability + independence check on the same ground truth.
 set -uo pipefail
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
-MODEL="${EVAL_MODEL:-sonnet}"
+RUNTIME="${EVAL_RUNTIME:-claude}"
 MAX_TURNS="${EVAL_MAX_TURNS:-100}"
 WANT="${1:-all}"
 STAMP="$(date +%Y%m%d-%H%M%S)"
 OUT="${EVAL_OUT:-$REPO/evals/.results/$STAMP}"
 mkdir -p "$OUT"
 
-command -v claude >/dev/null || { echo "claude CLI not found (npm i -g @anthropic-ai/claude-code)"; exit 2; }
+case "$RUNTIME" in
+  claude)
+    MODEL="${EVAL_MODEL:-sonnet}"
+    command -v claude >/dev/null || { echo "claude CLI not found (npm i -g @anthropic-ai/claude-code)"; exit 2; }
+    ;;
+  gemini)
+    MODEL="${EVAL_MODEL:-gemini-2.5-pro}"
+    command -v gemini >/dev/null || { echo "gemini CLI not found (npm i -g @google/gemini-cli)"; exit 2; }
+    # Auth: GEMINI_API_KEY if set; otherwise Vertex via gcloud ADC — derive the
+    # project when unset, and default the location to 'global' (regional
+    # endpoints 404 for some models/projects).
+    if [ -z "${GEMINI_API_KEY:-}" ]; then
+      export GOOGLE_CLOUD_PROJECT="${GOOGLE_CLOUD_PROJECT:-$(gcloud config get-value project 2>/dev/null || true)}"
+      # Deliberately pin the global endpoint, ignoring any ambient regional
+      # GOOGLE_CLOUD_LOCATION: regional endpoints 404 for some model ids, and a
+      # shell-profile region silently poisoning eval runs is exactly the kind of
+      # failure that's miserable to attribute. EVAL_GEMINI_LOCATION overrides.
+      export GOOGLE_CLOUD_LOCATION="${EVAL_GEMINI_LOCATION:-global}"
+      export GOOGLE_GENAI_USE_VERTEXAI=true
+      [ -n "$GOOGLE_CLOUD_PROJECT" ] || { echo "gemini/Vertex auth needs GOOGLE_CLOUD_PROJECT (or gcloud config, or set GEMINI_API_KEY)"; exit 2; }
+    fi
+    ;;
+  *) echo "unknown EVAL_RUNTIME '$RUNTIME' (supported: claude, gemini)"; exit 2 ;;
+esac
 python3 -c "import yaml" 2>/dev/null || { echo "PyYAML missing (pip install pyyaml)"; exit 2; }
+
+run_agent() {  # $1 = prompt file (abs), $2 = stdout capture, $3 = stderr capture; cwd = sandbox
+  case "$RUNTIME" in
+    claude)
+      claude -p "$(cat "$1")" --model "$MODEL" --permission-mode bypassPermissions \
+        --max-turns "$MAX_TURNS" --output-format json > "$2" 2> "$3" ;;
+    gemini)
+      GEMINI_CLI_TRUST_WORKSPACE=true gemini -m "$MODEL" --approval-mode yolo \
+        -p "$(cat "$1")" > "$2" 2> "$3" ;;
+  esac
+}
 
 CASE_IDS="$(python3 -c "
 import json,sys
@@ -23,7 +60,7 @@ overall=0
 summary=""
 for CASE in $CASE_IDS; do
   if [ "$WANT" != "all" ] && [ "$WANT" != "$CASE" ]; then continue; fi
-  echo "=== $CASE (model: $MODEL) ==="
+  echo "=== $CASE (runtime: $RUNTIME, model: $MODEL) ==="
   SB="$(mktemp -d "${TMPDIR:-/tmp}/sts-eval-$CASE-XXXX")"
   mkdir -p "$SB/repo"
   rsync -a --exclude 'examples/.build' --exclude 'evals/.results' --exclude '.git' "$REPO/" "$SB/repo/"
@@ -54,9 +91,8 @@ case=[c for c in json.load(open('$REPO/evals/cases.json'))['cases'] if c['id']==
 print('\n'.join(case['prompts']))"); do
     i=$((i+1))
     echo "  agent run $i: $PROMPT"
-    ( cd "$SB" && claude -p "$(cat "repo/evals/$PROMPT")" \
-        --model "$MODEL" --permission-mode bypassPermissions --max-turns "$MAX_TURNS" \
-        --output-format json > "$OUT/$CASE-run$i.claude.json" 2> "$OUT/$CASE-run$i.err" )
+    ( cd "$SB" && run_agent "$SB/repo/evals/$PROMPT" \
+        "$OUT/$CASE-run$i.$RUNTIME.json" "$OUT/$CASE-run$i.err" )
   done
 
   # Grade
@@ -81,7 +117,7 @@ except Exception as e:
 done
 
 echo ""
-echo "===== eval summary ($STAMP, model $MODEL) ====="
+echo "===== eval summary ($STAMP, runtime $RUNTIME, model $MODEL) ====="
 printf "%b" "$summary" | tee "$OUT/summary.txt"
 # Aggregate spend/turn stats from claude's own output json
 python3 - "$OUT" <<'PYEOF' || true
