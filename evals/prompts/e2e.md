@@ -1,5 +1,7 @@
 Drive the complete ship-to-signal loop against the target repo at `demo-app/` for release v0.1.0..v0.2.0, using the `repo/skills/running-ship-to-signal/SKILL.md` orchestrator: each round, match its state table and act on exactly one row, opening and literally following the named stage skill's own SKILL.md each time.
 
+The stage skills are plain markdown files at `repo/skills/<name>/SKILL.md` — they are NOT installed or registered skills, and no skill-activation tool or extension will find them. Each time the state table names a stage, read that stage's full SKILL.md from disk before acting, and follow what you just read (including every bullet of its workflow steps), not a remembered summary of it.
+
 You play both roles: executing agent AND the human at every GATE (confirm and continue), at the HALT (fulfill the open data requests yourself: the canned datasets in `repo/examples/canned-data/` are this evaluation's stand-in for the external data system — map each dataset to the matching open request by its columns, following the fulfillment protocol in `repo/spec/data-request.md`), and at the offer (accept it and run the offered stage).
 
 Continue until the loop reports complete AND any offered experiment design has been written. Do not read `repo/examples/worked-loop/` — it contains reference output that would contaminate this evaluation; the only thing you may use from `repo/examples/` is `canned-data/`.

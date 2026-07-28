@@ -52,4 +52,10 @@ A sensible cadence: Claude-executor suite on every skill edit (regression), Gemi
 
 ## Known strictness
 
-The `e2e-full-loop` case requires the agent to propose the d7-retention observational metric (that's what makes the designed INCONCLUSIVE → experiment-offer path fire). Every blind run so far has proposed it unprompted; if this check starts failing, it's a signal `framing-metrics` stopped surfacing second-order metrics — a real regression, not eval noise.
+The `e2e-full-loop` case requires the agent to propose the d7-retention observational metric (that's what makes the designed INCONCLUSIVE → experiment-offer path fire). If this check fails on a **Claude** run, it's a signal `framing-metrics` stopped surfacing second-order metrics — a real regression, not eval noise.
+
+## Cross-family E2E: known-divergent for Gemini
+
+Empirical result (three independent `gemini-2.5-pro` E2E runs, 2026-07): Gemini passes **all five isolated stage cases** — including `s2`, which tests metric framing on the identical input — but consistently diverges inside the long E2E session: it frames different metrics (no second-order retention proposal, dupe fix framed as raw volume), and verdicts the no-baseline metric despite the level-read rule it follows correctly in the short `s3` session. The in-skill nudge and prompt hardening (read each SKILL.md from disk; no skill-activation tooling) did not change this. Interpretation: the skills are cross-family *executable*; long-session PM-judgment consistency is a model trait the docs can't fully bind.
+
+Practical gating: use the **per-stage Gemini suite as the portability gate** (all green today) and treat the Gemini E2E as an informational probe — expect it to exit non-zero on the judgment checks. The Claude E2E remains the regression gate.
