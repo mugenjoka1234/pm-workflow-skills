@@ -1,0 +1,60 @@
+{
+  "note": "Each case builds a fresh fixture sandbox, seeds frozen upstream artifacts from examples/worked-loop so failures localize to one stage, runs one claude -p agent per prompt file, then grades deterministically against ground-truth.json.",
+  "cases": [
+    {
+      "id": "s1-writing-release-notes",
+      "prompts": ["prompts/s1.md"],
+      "seeds": []
+    },
+    {
+      "id": "s2-framing-metrics",
+      "prompts": ["prompts/s2.md"],
+      "seeds": [
+        "releases/v0.2.0/shipped-changes.json",
+        "releases/v0.2.0/release-notes.md"
+      ]
+    },
+    {
+      "id": "s3-measuring-impact",
+      "prompts": ["prompts/s3-baseline.md", "prompts/s3-impact.md"],
+      "seeds": [
+        "releases/v0.2.0/shipped-changes.json",
+        "releases/v0.2.0/release-notes.md",
+        "releases/v0.2.0/metric-proposals.yaml",
+        "releases/v0.2.0/data-requests",
+        "releases/v0.2.0/data"
+      ]
+    },
+    {
+      "id": "s4-publishing-reports",
+      "prompts": ["prompts/s4.md"],
+      "seeds": [
+        "releases/v0.2.0/shipped-changes.json",
+        "releases/v0.2.0/release-notes.md",
+        "releases/v0.2.0/metric-proposals.yaml",
+        "releases/v0.2.0/data-requests",
+        "releases/v0.2.0/data",
+        "releases/v0.2.0/baseline.md",
+        "releases/v0.2.0/readout.md"
+      ]
+    },
+    {
+      "id": "s5-designing-experiments",
+      "prompts": ["prompts/s5.md"],
+      "seeds": [
+        "releases/v0.2.0/shipped-changes.json",
+        "releases/v0.2.0/metric-proposals.yaml",
+        "releases/v0.2.0/data-requests",
+        "releases/v0.2.0/data",
+        "releases/v0.2.0/baseline.md",
+        "releases/v0.2.0/readout.md",
+        "releases/v0.2.0/report.md"
+      ]
+    },
+    {
+      "id": "e2e-full-loop",
+      "prompts": ["prompts/e2e.md"],
+      "seeds": []
+    }
+  ]
+}

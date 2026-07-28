@@ -103,6 +103,10 @@ Published at [github.com/mugenjoka1234/pm-workflow-skills](https://github.com/mu
 
 No runtime dependencies for the skills themselves. `spec/validate.py` requires `pip install pyyaml`.
 
+## Evals
+
+`evals/` holds a headless, deterministically-graded eval suite: per-stage cases isolated by frozen upstream artifacts, plus a full-loop E2E, each driving a fresh `claude -p` agent against the SKILL.mds and grading the artifacts against the fixture's designed ground truth. `bash evals/run.sh` locally, or the manual `skill-evals` GitHub Action. See [evals/README.md](evals/README.md) — run it after any skill edit.
+
 ## License
 
 MIT — see [LICENSE](LICENSE).

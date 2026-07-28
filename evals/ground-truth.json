@@ -1,0 +1,32 @@
+{
+  "note": "Designed facts of the brewlog fixture + canned data. grade.py reads this; bands are inclusive percentages.",
+  "changes": { "count": 4, "excluded_low_signal": 1, "excluded_subject_prefix": "chore" },
+  "events": {
+    "unregistered": "digest_opt_in",
+    "signup": "signup_completed",
+    "brew": "brew_logged",
+    "tasting": "tasting_note_added"
+  },
+  "directions": { "signup_completed": "up", "brew_logged": "down" },
+  "windows": { "baseline": ["2026-06-01", "2026-06-30"], "post": ["2026-07-02", "2026-07-26"] },
+  "canned_columns": [
+    "date", "visitors", "signups", "brews_logged", "duplicates",
+    "week_start", "wau", "tasting_note_users",
+    "cohort_date", "new_users", "tasting_users", "d7_retained_all", "d7_retained_tasting"
+  ],
+  "bands": {
+    "signup_baseline_pct": [2.9, 3.5],
+    "signup_post_pct": [3.6, 4.1],
+    "dupes_baseline_pct": [3.5, 4.5],
+    "dupes_post_pct": [0.05, 0.5],
+    "d7_baseline_pct": [20.0, 24.0]
+  },
+  "verdict_multiset": { "MOVED": 2, "INCONCLUSIVE": 1, "DATA GAP": 1 },
+  "seeded_metric_names": {
+    "signup": "signup_conversion",
+    "dupes": "brew_log_duplicate_rate",
+    "tasting": "tasting_note_adoption",
+    "d7": "d7_retention_tasting_vs_all"
+  },
+  "impracticality_threshold_days": 56
+}
