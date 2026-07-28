@@ -46,6 +46,17 @@ Gemini runs need the `gemini` CLI (`npm i -g @google/gemini-cli`) with working a
 
 A sensible cadence: Claude-executor suite on every skill edit (regression), Gemini-executor suite before tagging a release (portability). Adding another runtime (Codex, an Ollama-backed CLI, etc.) is one `case` branch in `run.sh`'s `run_agent` — the contract is only "read files, write files, run shell, accept a prompt non-interactively."
 
+### The cross-family judge (apply with one model, evaluate with the other)
+
+The deterministic grader can't score qualitative quality — rationale depth, stakeholder readability, causal-caveat honesty. For those, `judge.py` has the **opposite family's model** review the executor's artifacts against `judge-rubric.md` (six dimensions, 1–5, evidence quotes required). `run.sh` runs it automatically after grading: Claude executes → Gemini judges, Gemini executes → Claude judges (`EVAL_JUDGE=off|claude|gemini` overrides). Judge scores are **informational** — they appear in the summary line and `<case>.judge.json` but never gate a case; a judge that's unavailable (no auth, no CLI) is skipped, not fatal. Standalone use against any artifact tree:
+
+```bash
+python3 evals/judge.py --app <dir-containing-signals/> --judge gemini
+python3 evals/judge.py --app ... --judge claude --min-overall 3.5   # opt-in gating
+```
+
+Why judge scores stay advisory: an LLM judge measures taste with taste — useful signal, weak gate. The deterministic checks gate; the judge tells you *why* something that passed still reads weak (in its first outing it independently flagged the same rationale-depth weakness in a Gemini run that the deterministic E2E had surfaced structurally).
+
 ## Reading a failure
 
 `grade.py` output lists every check with evidence. A **hard** failure means an agent following the SKILL.md as written produced an artifact that contradicts the fixture's designed truth — treat it like a failing test: either the skill edit regressed behavior, or the check encodes an assumption the skill legitimately changed (then update `ground-truth.json`/`grade.py` in the same commit, and say why).

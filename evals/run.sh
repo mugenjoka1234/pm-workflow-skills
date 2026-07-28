@@ -95,23 +95,44 @@ print('\n'.join(case['prompts']))"); do
         "$OUT/$CASE-run$i.$RUNTIME.json" "$OUT/$CASE-run$i.err" )
   done
 
-  # Grade
+  # Grade (deterministic, gates the case)
   if python3 "$REPO/evals/grade.py" --case "$CASE" --repo "$SB/repo" --app "$SB/demo-app" \
        > "$OUT/$CASE.grade.json" 2> "$OUT/$CASE.grade.err"; then
     verdict="PASS"
-    rm -rf "$SB"
   else
     verdict="FAIL"
     overall=1
+  fi
+
+  # Cross-family judge (qualitative, informational — the OTHER family's model
+  # evaluates what the executor produced; deterministic grading is unaffected)
+  JUDGE="${EVAL_JUDGE:-auto}"
+  if [ "$JUDGE" = "auto" ]; then
+    if [ "$RUNTIME" = "claude" ]; then JUDGE="gemini"; else JUDGE="claude"; fi
+  fi
+  if [ "$JUDGE" != "off" ]; then
+    echo "  judge: $JUDGE (informational)"
+    python3 "$REPO/evals/judge.py" --app "$SB/demo-app" --judge "$JUDGE" \
+      --out "$OUT/$CASE.judge.json" > /dev/null 2> "$OUT/$CASE.judge.err" || true
+  fi
+
+  if [ "$verdict" = "PASS" ]; then
+    rm -rf "$SB"
+  else
     echo "  sandbox kept for inspection: $SB"
   fi
   line="$(python3 -c "
 import json
 try:
     g=json.load(open('$OUT/$CASE.grade.json'))
-    print(f\"$CASE: $verdict  hard {g['hard']}  soft {g['soft']}\")
+    line=f\"$CASE: $verdict  hard {g['hard']}  soft {g['soft']}\"
 except Exception as e:
-    print(f'$CASE: $verdict  (grade output unreadable: {e})')")"
+    line=f'$CASE: $verdict  (grade output unreadable: {e})'
+try:
+    j=json.load(open('$OUT/$CASE.judge.json'))
+    if j.get('status')=='ok': line+=f\"  judge({j['judge']}): {j['scores'].get('overall','?')}/5\"
+except Exception: pass
+print(line)")"
   echo "  $line"
   summary="$summary$line\n"
 done
