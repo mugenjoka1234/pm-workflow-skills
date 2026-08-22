@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Guidance for Claude Code when working in this repository.
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 ## What this repo is
 
@@ -18,11 +18,15 @@ There is no application code here to build or deploy. The two things you can "ru
 ## Testing
 
 ```bash
-python3 -m unittest discover tests -v      # deterministic: scripts + validator (free, run first)
+python3 -m unittest discover tests -v      # deterministic: scripts + validator (free, run first; needs pip install pyyaml)
 bash evals/run.sh                          # full model-in-the-loop suite (Claude executor, Gemini judge, ~30-60 min, a few $)
-bash evals/run.sh s2-framing-metrics        # one case (cheaper smoke check)
+bash evals/run.sh s2-framing-metrics        # one case (cheaper); EVAL_MODEL=haiku for a cheaper smoke still
 EVAL_RUNTIME=gemini bash evals/run.sh       # swap the executor — tests skill portability, not regression
+bash examples/build_fixture.sh             # build the demo fixture sandbox at examples/.build/demo-app
+python3 spec/validate.py <artifact>...     # schema-check any pipeline artifact
 ```
+
+Eval results land in `evals/.results/<timestamp>/`; failed cases keep their sandbox on disk for inspection. The Gemini-executor E2E is known-divergent (documented in `evals/README.md`) — the per-stage Gemini cases are the portability gate; only the Claude E2E gates regressions. CI: the `skill-evals` GitHub Action (manual trigger, Actions tab) runs both suites; needs an `ANTHROPIC_API_KEY` repo secret.
 
 Full details, including the cross-family judge and known strictness/leniency notes: `evals/README.md`. Each eval case builds a fresh fixture sandbox and grades **deterministically** against `evals/ground-truth.json` — no LLM judges anything that gates. A qualitative cross-family judge runs alongside (opposite model family from the executor) but is informational only; see `evals/judge-rubric.md`.
 
