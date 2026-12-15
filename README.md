@@ -1,10 +1,38 @@
 # ship-to-signal
 
-Close the gap between shipping and knowing what happened. ship-to-signal is a Claude Code skill set that turns product deployments into measurable outcomes through systematic metric collection, baseline establishment, and experiment design — plus the readiness and communication work around the loop: usability audits before you ship, experiment documentation, event-instrumentation validation, and launch announcements after.
+**For product managers and PM-adjacent builders who ship with AI agents and then can't answer "did it work?"**
+
+Close the gap between shipping and knowing what happened. ship-to-signal is a set of eleven agent skills that turns product deployments into measurable outcomes through systematic metric collection, baseline establishment, and experiment design — plus the readiness and communication work around the loop: usability audits before you ship, experiment documentation, event-instrumentation validation, and launch announcements after.
+
+## Install
+
+In Claude Code:
+
+```bash
+claude plugin marketplace add mugenjoka1234/pm-workflow-skills
+claude plugin install ship-to-signal@pm-workflow-skills
+```
+
+Then ask: "what's the next signal step?" — the orchestrator skill inspects your release and runs the next stage, stopping at every human checkpoint.
+
+**Other agent tools:** each skill is a standard `SKILL.md` folder (name + description frontmatter, no Claude-specific fields), so the same folders should work in tools that read the Agent Skills format from `.agents/skills/` (Codex, Cursor, Copilot, Gemini CLI). Clone this repo and copy or symlink the contents of `skills/` into your tool's skills folder, keeping the folders side by side so their relative references resolve. This path is untested so far — if you try it, an issue saying what worked (or didn't) is very welcome.
+
+## What the output looks like
+
+A readout gives one honest verdict per metric — including "we can't tell yet" and "the data was never registered." This excerpt is from the synthetic `brewlog` fixture in [`examples/WALKTHROUGH.md`](examples/WALKTHROUGH.md) (made-up product, made-up numbers, real pipeline):
+
+| Metric | Verdict |
+|---|---|
+| `signup_conversion` | **MOVED** up — 3.15% → 3.80% |
+| `brew_log_duplicate_rate` | **MOVED** down — 4.01% → 0.19% |
+| `d7_retention_tasting_vs_all` | **INCONCLUSIVE** — gap (+0.87pp) small vs. cohort noise (stdev ~2.72pp) |
+| `digest_opt_in` | **DATA GAP** — event fires, never registered |
+
+The full walkthrough runs the whole loop end to end in about 15 minutes, with every command and expected output.
 
 ## Status
 
-**POC** — Active development phase. The core loop is validated end-to-end against a synthetic fixture (see [`examples/`](examples/)); the newer skills (usability-audit, experiment-documentation, announcing-release, validating-event-instrumentation, eval) are consolidated from a longer internal iteration, scrubbed and generalized, and have not yet had the same fixture/eval treatment. Interfaces and artifact schemas subject to refinement.
+**Early, and in active use.** The core loop is validated end-to-end against a synthetic fixture (see [`examples/`](examples/)) and graded by the eval suite in [`evals/`](evals/). The newer skills (usability-audit, experiment-documentation, announcing-release, validating-event-instrumentation, eval) come from a longer iteration elsewhere, scrubbed and generalized; they have not yet had the same fixture/eval treatment, so treat their output with the same skepticism the skills themselves apply to metrics. Interfaces and artifact schemas may still move — feedback and issues are welcome and genuinely shape what gets fixed first.
 
 ## The loop
 
@@ -118,7 +146,7 @@ Your answer is saved to `~/.claude/ship-to-signal/config.json`. To override it f
 
 ## Repo
 
-Published at [github.com/mugenjoka1234/pm-workflow-skills](https://github.com/mugenjoka1234/pm-workflow-skills) (MIT). Every path in these docs is relative to this repo's root, and nothing here depends on anything outside it. Fork it to adapt the skills to your own stack. A Claude Code plugin manifest ships in [`.claude-plugin/`](.claude-plugin/) (`plugin.json` + `marketplace.json`), so the repo can be added as a plugin marketplace; interfaces and schemas are still POC-stage and may move.
+Published at [github.com/mugenjoka1234/pm-workflow-skills](https://github.com/mugenjoka1234/pm-workflow-skills) (MIT). Every path in these docs is relative to this repo's root, and nothing here depends on anything outside it. Fork it to adapt the skills to your own stack. A Claude Code plugin manifest ships in [`.claude-plugin/`](.claude-plugin/) (`plugin.json` + `marketplace.json`), so the repo can be added as a plugin marketplace; interfaces and schemas are early-stage and may move.
 
 ## Dependencies
 
@@ -127,6 +155,10 @@ No runtime dependencies for the core skills. `spec/validate.py` requires `pip in
 ## Evals
 
 `evals/` holds a headless, deterministically-graded eval suite: per-stage cases isolated by frozen upstream artifacts, plus a full-loop E2E, each driving a fresh `claude -p` agent against the SKILL.mds and grading the artifacts against the fixture's designed ground truth. `bash evals/run.sh` locally, or the manual `skill-evals` GitHub Action. See [evals/README.md](evals/README.md) — run it after any skill edit.
+
+## Feedback
+
+Tried it and something broke, confused you, or surprised you? [Open an issue](https://github.com/mugenjoka1234/pm-workflow-skills/issues) — a sentence about what you ran and what happened is enough.
 
 ## License
 
