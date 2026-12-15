@@ -17,6 +17,11 @@ proposals:
     rationale: >
       New capability; success is adoption into the weekly habit, not raw event volume.
     data_requests: [dr-1]
+    risk_flag: true
+    risk_reason: >
+      Pre-ship usability-audit readiness-findings.yaml (2026-06-28, persona new_user) found a
+      🔴 friction point on the tasting-note entry flow (cause: Interaction-standard violation) —
+      flagging for early experiment consideration rather than waiting the full post-window.
   - id: mp-2
     change_id: chg-2
     primary_metric:

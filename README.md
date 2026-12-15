@@ -1,14 +1,14 @@
 # ship-to-signal
 
-Close the gap between shipping and knowing what happened. ship-to-signal is a Claude Code skill set that turns product deployments into measurable outcomes through systematic metric collection, baseline establishment, and experiment design.
+Close the gap between shipping and knowing what happened. ship-to-signal is a Claude Code skill set that turns product deployments into measurable outcomes through systematic metric collection, baseline establishment, and experiment design — plus the readiness and communication work around the loop: usability audits before you ship, experiment documentation, event-instrumentation validation, and launch announcements after.
 
 ## Status
 
-**POC** — Active development phase. Architecture and workflow validated end-to-end against a synthetic fixture (see [`examples/`](examples/)). Interfaces and artifact schemas subject to refinement.
+**POC** — Active development phase. The core loop is validated end-to-end against a synthetic fixture (see [`examples/`](examples/)); the newer skills (usability-audit, experiment-documentation, announcing-release, validating-event-instrumentation, eval) are consolidated from a longer internal iteration, scrubbed and generalized, and have not yet had the same fixture/eval treatment. Interfaces and artifact schemas subject to refinement.
 
 ## The loop
 
-Five stage skills carry a release through the loop, one artifact at a time; a sixth — `running-ship-to-signal` — is the one you actually talk to. It never analyzes anything itself: it inspects a release directory's artifacts and invokes exactly the next stage, gating at every human checkpoint (see its state table in [`skills/running-SKILL.md`](skills/running-SKILL.md)).
+Five stage skills carry a release through the loop, one artifact at a time; a sixth — `running-ship-to-signal` — is the one you actually talk to. It never analyzes anything itself: it inspects a release directory's artifacts and invokes exactly the next stage, gating at every human checkpoint (see its state table in [`skills/running-ship-to-signal/SKILL.md`](skills/running-ship-to-signal/SKILL.md)).
 
 1. **writing-release-notes** — Parse a git release range (commits + diffs) into `shipped-changes.json` (what shipped, by change) and `release-notes.md` (for the team and for stakeholders).
 2. **framing-metrics** — Map each shipped change to a primary metric, guardrails, and a pre-registered expected direction — decided before any data is pulled — then draft the data requests that would test it.
@@ -16,6 +16,18 @@ Five stage skills carry a release through the loop, one artifact at a time; a si
 4. **publishing-reports** — Compile the readout into a single `report.md` — exec summary, what shipped, expected vs. observed, next actions — for a human to send onward. It performs no new analysis and never transmits the file itself.
 5. **designing-experiments** — Turn an INCONCLUSIVE readout (or a risky pre-ship change) into a pre-registered, adequately powered randomized experiment: hypothesis, variants, power-calculated sample size, decision rule.
 6. **running-ship-to-signal** — The orchestrator above stages 1–5. Ask it "what's the next signal step" or "run the ship-to-signal loop" and it reports where the release actually is (by file existence and `status:` fields, never by assumption) and invokes the next stage.
+
+## Around the loop
+
+Five more skills sit alongside the core loop:
+
+- **usability-audit** — Pre-ship readiness: synthetic-persona usability audits of a page or prototype (14 SMB personas, SUS / PURE / Nielsen scoring, four modes from inline review to recorded-session replay). Findings land in `signals/ux-reports/` and can feed `framing-metrics` as readiness input. Browser-driven modes need a browser tool (e.g. Playwright MCP); replay mode optionally uses a session-recorder plugin if you have one — both degrade gracefully when absent. `skills/report-assets/` renders audit reports to HTML.
+- **validating-event-instrumentation** — Confirm analytics events actually fire — static code check, plus a live warehouse check if you have a warehouse query tool connected — before trusting a tracking-plan claim.
+- **experiment-documentation** — A complete experiment document (hypothesis, design, metrics, guardrails, readiness), stakeholder HTML summary, and dashboard, with state discovery so refreshes update the existing doc instead of duplicating it. Generic by design: it writes files to your signals location and does not publish to any wiki, experimentation platform, or slide deck — bring your own for those.
+- **announcing-release** — The narrative counterpart to `publishing-reports`: a stakeholder launch announcement (chat-ready) with impact framing, credits, and an optional demo GIF/video. It drafts; a human posts.
+- **eval** — Evaluates usability-audit reports against a fixture of known findings (signal rate, version scores), so audit quality is measured, not vibes. Fixtures are bring-your-own.
+
+Supporting pieces: `skills/knowledge/` (experimentation notes — power, guardrails, common pitfalls — that the loop skills link to) and `skills/signals-storage.md` (where artifacts land; see below).
 
 ## Artifacts
 
@@ -87,6 +99,15 @@ See [`examples/WALKTHROUGH.md`](examples/WALKTHROUGH.md) for the rest of the loo
    Then ask Claude Code to run the `writing-release-notes` skill against your repo (or say "write release notes for `<prev-tag>..<latest-tag>`") to turn that JSON into `signals/releases/<release-id>/shipped-changes.json` and `release-notes.md`.
 3. **Go.** Ask "what's the next signal step" — `running-ship-to-signal` takes it from there.
 
+## Where artifacts are stored
+
+The first time a skill needs to save something, it asks where ship-to-signal artifacts should live — nothing is created before you answer:
+
+1. **A separate signals repo** (recommended if you work across multiple repos): one repo under your own account holding signals from every project. Setup lets you choose the owner (default: your GitHub account), the name (suggested: `ship-to-signal-data`), and visibility (private recommended) — or point at a repo you already have. Writes are atomic commits via the GitHub API using your existing `gh` login; no local clone needed.
+2. **Inside each project repo**: a `signals/` folder alongside the code.
+
+Your answer is saved to `~/.claude/ship-to-signal/config.json`. To override it for one project, that project gets `.claude/ship-to-signal/config.json` instead — just tell the skill ("for this project, keep signals in the repo") and it writes the config for you. Every skill reports exactly where its output landed: a local path, or the commit URL in your signals repo. One exception either way: `signals/tracking-plan.yaml` stays in the code repo, next to the instrumentation it registers. Full contract: [`skills/signals-storage.md`](skills/signals-storage.md).
+
 ## Design principles
 
 **Data fetch is external.** Skills emit requests for data; a human or external system fulfills them. No direct database or analytics API access — this keeps skills portable and auditable.
@@ -97,11 +118,11 @@ See [`examples/WALKTHROUGH.md`](examples/WALKTHROUGH.md) for the rest of the loo
 
 ## Repo
 
-Published at [github.com/mugenjoka1234/pm-workflow-skills](https://github.com/mugenjoka1234/pm-workflow-skills) (MIT). Every path in these docs is relative to this repo's root, and nothing here depends on anything outside it. Fork it to adapt the skills to your own stack; the eventual install path is an installable skill set (`npx skills add`, or equivalent) once the interfaces and schemas above stabilize past POC.
+Published at [github.com/mugenjoka1234/pm-workflow-skills](https://github.com/mugenjoka1234/pm-workflow-skills) (MIT). Every path in these docs is relative to this repo's root, and nothing here depends on anything outside it. Fork it to adapt the skills to your own stack. A Claude Code plugin manifest ships in [`.claude-plugin/`](.claude-plugin/) (`plugin.json` + `marketplace.json`), so the repo can be added as a plugin marketplace; interfaces and schemas are still POC-stage and may move.
 
 ## Dependencies
 
-No runtime dependencies for the skills themselves. `spec/validate.py` requires `pip install pyyaml`.
+No runtime dependencies for the core skills. `spec/validate.py` requires `pip install pyyaml`. Optional, per skill: `gh` (authenticated) for separate-signals-repo storage and announcement credits; a browser tool such as Playwright MCP for usability-audit's driven modes; a session-recorder plugin for audit replay / announcement video; a warehouse query tool for live instrumentation validation. Each is skipped gracefully when absent, and the skill says so rather than implying a check happened.
 
 ## Evals
 

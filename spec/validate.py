@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Validate ship-to-signal artifacts. Usage: validate.py <path>... Requires PyYAML."""
 import json, re, sys
+from collections import defaultdict
+from datetime import date
 from pathlib import Path
 import yaml
 
@@ -32,14 +34,64 @@ def check_shipped_changes(d, errs):
         for ev in c.get("events_touched", []):
             need(ev, ["name", "registered"], errs, f"change {c.get('id')} event")
 
-def check_metric_proposals(d, errs):
+def check_metric_proposals(d, errs, release_span_days=None):
     need(d, ["spec_version", "release_id", "proposals"], errs, "metric-proposals")
-    for p in d.get("proposals", []):
+    proposals = d.get("proposals", [])
+    for p in proposals:
         need(p, ["id", "change_id", "primary_metric", "expected_direction",
                  "window", "rationale", "data_requests"], errs, f"proposal {p.get('id')}")
         if p.get("expected_direction") not in DIRECTIONS:
             errs.append(f"proposal {p.get('id')}: bad expected_direction '{p.get('expected_direction')}'")
         need(p.get("primary_metric", {}), ["name", "definition"], errs, f"proposal {p.get('id')} primary_metric")
+        if p.get("risk_flag") and not p.get("risk_reason"):
+            errs.append(f"proposal {p.get('id')}: risk_flag is true but risk_reason is missing")
+
+    # Shared-window backstop (framing-metrics/SKILL.md step 2): a release spanning more
+    # than 2 weeks must anchor each change to its own real ship date, not one shared
+    # window. This regressed repeatedly in practice despite prose guidance alone; this is the
+    # mechanical check that guidance couldn't be. release_span_days is None when no
+    # sibling shipped-changes.json was found -- the check is skipped, not failed, since
+    # there's nothing to compare against.
+    if release_span_days is not None and release_span_days > 14:
+        groups = defaultdict(set)
+        for p in proposals:
+            key = json.dumps(p.get("window", {}), sort_keys=True, default=str)
+            groups[key].add(p.get("change_id"))
+        for key, change_ids in groups.items():
+            if len(change_ids) >= 3:
+                errs.append(
+                    f"metric-proposals: {len(change_ids)} different changes "
+                    f"({sorted(c for c in change_ids if c)}) share the identical window "
+                    f"{key} in a release spanning {release_span_days} days. Per "
+                    f"framing-metrics/SKILL.md step 2, a bundled multi-month release must "
+                    f"anchor each change to its own real ship date -- a validator can't "
+                    f"tell 'genuinely one shared launch' apart from 'defaulted to the "
+                    f"release window', so this is flagged either way. If these changes "
+                    f"truly share one real ship moment, each proposal's rationale must say "
+                    f"so explicitly, citing the shared commit/PR."
+                )
+
+def _release_span_days(metric_proposals_path):
+    """Look for a sibling shipped-changes.json and return its window span in days, or None."""
+    sibling = metric_proposals_path.parent / "shipped-changes.json"
+    if not sibling.exists():
+        return None
+    try:
+        sc = json.loads(sibling.read_text())
+        w = sc.get("window", {})
+        start, end = w.get("start"), w.get("end")
+        if not start or not end:
+            return None
+        return (date.fromisoformat(end[:10]) - date.fromisoformat(start[:10])).days
+    except Exception:
+        return None
+
+def check_announcement_brief(d, errs):
+    need(d, ["spec_version", "release_id"], errs, "announcement-brief")
+    for i, g in enumerate(d.get("plan_gating", []) or []):
+        need(g, ["feature", "requires"], errs, f"plan_gating[{i}]")
+    if "rollout" in d:
+        need(d.get("rollout") or {}, ["starts"], errs, "rollout")
 
 def check_data_request(d, errs):
     need(d, ["spec_version", "id", "proposal_id", "needs", "return_format", "status"], errs, "data-request")
@@ -93,9 +145,12 @@ def validate(path):
     elif name.endswith(".csv"): pass
     elif name.endswith("-brief.md"): pass
     elif name.endswith("release-notes.md"): pass  # free-form prose artifact, no schema
+    elif name.endswith("announcement-pre-release.md"): pass  # free-form prose artifact, no schema
+    elif name.endswith("announcement-launch.md"): pass  # free-form prose artifact, no schema
     elif name.endswith("tracking-plan.yaml"): check_tracking_plan(data, errs)
     elif name.endswith("shipped-changes.json"): check_shipped_changes(data, errs)
-    elif name.endswith("metric-proposals.yaml"): check_metric_proposals(data, errs)
+    elif name.endswith("metric-proposals.yaml"): check_metric_proposals(data, errs, _release_span_days(p))
+    elif name.endswith("announcement-brief.yaml"): check_announcement_brief(data, errs)
     elif name.endswith((".yaml", ".yml")) and name.startswith(("dr-", "data-request")): check_data_request(data, errs)
     elif name.endswith((".yaml", ".yml")) and name.startswith(("exp-", "experiment-proposal")): check_experiment(data, errs)
     elif name.endswith("baseline.md"): check_readout(data, errs, baseline=True)

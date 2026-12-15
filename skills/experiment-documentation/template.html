@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en" data-experiment-doc>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{EXPERIMENT_NAME}} — Experiment Summary</title>
+<!--
+  experiment-documentation HTML summary template.
+  Self-contained by design: system fonts, inline CSS/JS, no external requests.
+  Replace every {{PLACEHOLDER}}; see references/html-template.md for the rules.
+  Header outcome: add state-win / state-loss / state-inconclusive to .header-box
+  when results land ({{HEADER_STATE_CLASS}}); leave empty while draft.
+-->
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: #e8edf2; color: #1f2933; -webkit-font-smoothing: antialiased;
+  }
+  [contenteditable="true"] { outline: none; transition: background .2s; }
+  [contenteditable="true"]:hover { background: rgba(255, 235, 150, .35); }
+  [contenteditable="true"]:focus { background: rgba(255, 235, 150, .55); }
+
+  /* minmax(0,...) floors, not bare 1fr: a wide screenshot otherwise has no
+     min-content cap and steals width from the text columns. */
+  .slide-container {
+    width: 100vw; min-height: 100vh; display: grid;
+    grid-template-columns: minmax(280px, 1.1fr) minmax(280px, 1fr) minmax(260px, .9fr);
+    grid-template-rows: auto 1fr; background: #fff;
+  }
+
+  /* Left column */
+  .left-column {
+    background: #e8edf2; padding: 16px; display: flex; flex-direction: column;
+    gap: 8px; grid-row: 1 / 3;
+  }
+  .header-box {
+    background: #334155; color: #fff; border-radius: 8px; padding: 14px 16px;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, .25);
+  }
+  .header-box.state-win { background: #15803d; }
+  .header-box.state-loss { background: #b91c1c; }
+  .header-box.state-inconclusive { background: #6b7280; }
+  .header-team { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; opacity: .85; }
+  .header-outcome { font-size: 14px; font-weight: 700; margin-top: 4px; }
+  .header-name { font-size: 17px; font-weight: 800; margin-top: 2px; }
+
+  .control-box, .treatment-box {
+    background: #fff; border: 1px solid #cbd5e1; border-radius: 8px;
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .control-box { min-height: 240px; }
+  .treatment-box { flex: 1; }
+  .box-header {
+    font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em;
+    padding: 8px 12px; border-bottom: 1px solid #e2e8f0; color: #475569;
+  }
+  .box-content { padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+  .control-text, .treatment-text {
+    font-size: 14px; font-weight: 600; text-align: center; background: #f8fafc;
+    border: 1px solid #e2e8f0; border-radius: 6px; padding: 16px 10px;
+    display: flex; align-items: center; justify-content: center; flex: 1;
+  }
+  /* Screenshot sizing lives here only. Never add inline width/height to an
+     <img class="screenshot">: inline style outranks this rule and the image
+     renders at native size, blowing out the grid. */
+  .screenshot { width: 100%; height: auto; max-height: 300px; object-fit: contain; cursor: zoom-in; border-radius: 4px; }
+  .treatments-container { display: flex; gap: 8px; flex: 1; }
+  .treatments-container .treatment-box { flex: 1; }
+
+  .team-info {
+    background: #fff; border: 1px solid #cbd5e1; border-top: 3px solid #0f766e;
+    border-radius: 8px; padding: 10px 12px; font-size: 11px; line-height: 1.7;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, .12);
+  }
+  .team-info a { color: #0f766e; }
+
+  /* Center + right columns */
+  .center-column, .right-column { padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+  .section-title, .box-title {
+    font-size: 13px; font-weight: 700; border-left: 4px solid #0f766e;
+    padding-left: 8px; margin-bottom: 6px;
+  }
+  .section p, .section li { font-size: 12px; line-height: 1.55; }
+  .section ul { padding-left: 18px; }
+  .hypothesis-box {
+    background: #fffbeb; border: 1px solid #fde68a; border-left: 4px solid #d97706;
+    border-radius: 6px; padding: 10px 12px;
+  }
+  .highlight { background: #fef9c3; padding: 0 3px; border-radius: 3px; font-weight: 600; }
+
+  .test-design-box {
+    background: #f0fdf9; border: 1px solid #a7f3d0; border-radius: 8px; padding: 12px;
+  }
+  .test-design-item { font-size: 11px; line-height: 1.6; }
+
+  /* Bottom section spans center + right */
+  .bottom-section {
+    grid-column: 2 / 4; padding: 0 16px 16px; display: flex; flex-direction: column; gap: 10px;
+  }
+  .bottom-section .section {
+    background: #f0fdf9; border: 1px solid #a7f3d0; border-radius: 8px; padding: 12px;
+  }
+
+  /* Mini-Gantt (additive with screenshots; see references/html-template.md) */
+  .mini-gantt { font-size: 10px; }
+  .gantt-track { display: flex; align-items: center; gap: 6px; margin: 3px 0; }
+  .gantt-label { width: 72px; text-align: right; color: #475569; flex: none; }
+  .gantt-bar-area { position: relative; flex: 1; height: 14px; background: #f1f5f9; border-radius: 3px; }
+  .gantt-bar {
+    position: absolute; top: 2px; height: 10px; border-radius: 3px;
+    color: #fff; font-size: 9px; line-height: 10px; padding: 0 4px;
+    white-space: nowrap; overflow: hidden;
+  }
+  .bar-warn { background: #d97706; } .bar-build { background: #2563eb; }
+  .bar-qa { background: #7c3aed; } .bar-plan { background: #64748b; }
+  .bar-good { background: #0f766e; } .bar-fade { background: #94a3b8; opacity: .55; }
+  .gantt-marker { position: absolute; top: 0; width: 2px; height: 14px; background: #b91c1c; }
+  .gantt-annotation { font-size: 10px; margin-left: 78px; }
+  .gantt-annotation.warn { color: #b45309; } .gantt-annotation.good { color: #0f766e; }
+  .gantt-total { font-weight: 700; margin-top: 4px; }
+  .gantt-total.bad { color: #b91c1c; } .gantt-total.good { color: #15803d; }
+
+  /* Optional, content-gated components (not in the default skeleton) */
+  .issue-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+  .issue-chips span { font-size: 10px; border-radius: 999px; padding: 2px 8px; border: 1px solid; }
+  .ichip-defect { color: #b91c1c; border-color: #fca5a5; background: #fef2f2; }
+  .ichip-gap { color: #b45309; border-color: #fcd34d; background: #fffbeb; }
+  .ichip-ux { color: #6d28d9; border-color: #c4b5fd; background: #f5f3ff; }
+  .ichip-impl { color: #1d4ed8; border-color: #93c5fd; background: #eff6ff; }
+  .phase2-stub {
+    border: 1px dashed #94a3b8; border-radius: 8px; padding: 10px 12px;
+    font-size: 11px; color: #475569; background: #f8fafc;
+  }
+
+  /* Save control + lightbox */
+  #save-btn {
+    position: fixed; top: 12px; right: 12px; z-index: 50; width: 34px; height: 34px;
+    border: none; border-radius: 8px; background: #0f766e; color: #fff;
+    font-size: 17px; cursor: pointer; box-shadow: 0 2px 6px rgba(15, 23, 42, .3);
+  }
+  #save-btn.dirty { background: #d97706; }
+  #lightbox-overlay {
+    display: none; position: fixed; inset: 0; z-index: 100;
+    background: rgba(15, 23, 42, .88); align-items: center; justify-content: center;
+    cursor: zoom-out;
+  }
+  #lightbox-overlay.open { display: flex; }
+  #lightbox-overlay img { max-width: 94vw; max-height: 94vh; }
+</style>
+</head>
+<body>
+<button id="save-btn" title="Save edited HTML" aria-label="Save edited HTML">&#128190;</button>
+<div id="lightbox-overlay"><img alt="Screenshot at full resolution"></div>
+
+<div class="slide-container">
+  <!-- Left column -->
+  <div class="left-column">
+    <header class="header-box {{HEADER_STATE_CLASS}}">
+      <div class="header-team" contenteditable="true">Team: {{TEAM_NAME}}</div>
+      <div class="header-outcome" contenteditable="true">{{OUTCOME_TITLE}} {{CAVEAT}}</div>
+      <div class="header-name" contenteditable="true">{{EXPERIMENT_NAME}}</div>
+    </header>
+
+    <section class="control-box">
+      <div class="box-header">Control</div>
+      <div class="box-content">
+        <!-- Description, screenshot(s), and/or mini-Gantt stack here.
+             Screenshot: <img class="screenshot" src="..." alt="..."> (no inline style). -->
+        <div class="control-text" contenteditable="true">{{CONTROL_DESCRIPTION}}</div>
+        {{CONTROL_IMAGE}}
+      </div>
+    </section>
+
+    <section class="treatment-box">
+      <div class="box-header">Treatment</div>
+      <div class="box-content">
+        <div class="treatment-text" contenteditable="true">{{TREATMENT_DESCRIPTION}}</div>
+        {{TREATMENT_IMAGE}}
+      </div>
+    </section>
+    <!-- A/B/C: replace the single treatment box above with
+         <div class="treatments-container"> holding two .treatment-box
+         elements headed "Treatment A" and "Treatment B". -->
+
+    <aside class="team-info">
+      <div>Presenter: <span contenteditable="true">{{PRESENTER}}</span></div>
+      <div>Analyst: <span contenteditable="true">{{ANALYST}}</span></div>
+      <div>Engineer: <span contenteditable="true">{{ENGINEER}}</span></div>
+      <div>Designer: <span contenteditable="true">{{DESIGNER}}</span></div>
+      <div>{{ISSUE_LINKS}}</div>
+      <div><a href="{{EXPERIMENT_URL}}" target="_blank" rel="noopener">Experiment</a></div>
+    </aside>
+  </div>
+
+  <!-- Center column -->
+  <div class="center-column">
+    <section class="section">
+      <h2 class="section-title">🔍 Problem Statement</h2>
+      <p contenteditable="true">{{PROBLEM_STATEMENT}}</p>
+    </section>
+    <section class="section">
+      <h2 class="section-title">💡 Hypothesis</h2>
+      <div class="hypothesis-box">
+        <ul>{{HYPOTHESIS_BULLETS}}</ul>
+      </div>
+    </section>
+  </div>
+
+  <!-- Right column -->
+  <div class="right-column">
+    <section class="test-design-box">
+      <h2 class="box-title">Test Design</h2>
+      <div class="test-design-item"><strong>Experiment Type:</strong> <span contenteditable="true">{{EXPERIMENT_TYPE}}</span></div>
+      <div class="test-design-item"><strong>Test Period:</strong> <span contenteditable="true">{{TEST_PERIOD}}</span></div>
+      <div class="test-design-item"><strong>Sample Size:</strong> <span contenteditable="true">{{SAMPLE_SIZE}}</span></div>
+      <div class="test-design-item"><strong>Target Audience:</strong> <span contenteditable="true">{{TARGET_AUDIENCE}}</span></div>
+      <div class="test-design-item"><strong>Methodology:</strong> <span contenteditable="true">{{METHODOLOGY}}</span></div>
+    </section>
+  </div>
+
+  <!-- Bottom section -->
+  <div class="bottom-section">
+    <section class="section">
+      <h2 class="box-title">📊 Decision Metric(s)</h2>
+      <ul>{{DECISION_METRICS}}</ul>
+    </section>
+    <section class="section">
+      <h2 class="box-title">💬 Learning</h2>
+      <div contenteditable="true">{{LEARNING}}</div>
+    </section>
+    <section class="section">
+      <h2 class="box-title">🎯 Next Steps</h2>
+      <ul>{{NEXT_STEPS}}</ul>
+    </section>
+  </div>
+</div>
+
+<script>
+  var FILENAME = "{{FILENAME}}";
+  var saveBtn = document.getElementById("save-btn");
+  var dirty = false;
+  document.addEventListener("input", function () {
+    dirty = true; saveBtn.classList.add("dirty");
+  });
+  window.addEventListener("beforeunload", function (e) {
+    if (dirty) { e.preventDefault(); e.returnValue = ""; }
+  });
+  saveBtn.addEventListener("click", function () {
+    var blob = new Blob(["<!DOCTYPE html>\n" + document.documentElement.outerHTML],
+                        { type: "text/html" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = FILENAME;
+    a.click();
+    URL.revokeObjectURL(a.href);
+    dirty = false; saveBtn.classList.remove("dirty");
+  });
+
+  var overlay = document.getElementById("lightbox-overlay");
+  var overlayImg = overlay.querySelector("img");
+  document.querySelectorAll("img.screenshot").forEach(function (img) {
+    img.addEventListener("click", function () {
+      overlayImg.src = img.src;
+      overlay.classList.add("open");
+    });
+  });
+  overlay.addEventListener("click", function () { overlay.classList.remove("open"); });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") overlay.classList.remove("open");
+  });
+</script>
+</body>
+</html>

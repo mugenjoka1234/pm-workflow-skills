@@ -1,0 +1,16 @@
+spec_version: 1
+release_id: v0.2.0
+title: "Tasting Notes on Brew Logs"
+why_it_matters: >
+  Brewers can now attach a tasting note to any brew log entry, so what a
+  batch actually tasted like sits next to how it was brewed instead of in a
+  separate notes app.
+demo_link: "https://www.loom.com/share/example"
+rollout:
+  starts: "2026-07-01"
+  ramp: "over ~2 weeks"
+plan_gating:
+  - feature: "Shared tasting-note collections"
+    requires: ["Pro", "Team"]
+credits: ["@alex-example", "@sam-example"]
+stakeholders: ["@brewlog-team"]

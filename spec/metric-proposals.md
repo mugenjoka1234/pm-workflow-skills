@@ -28,6 +28,8 @@
 | `proposals[].segment` | string | yes | Population this proposal applies to (e.g. `all_users`). |
 | `proposals[].rationale` | string | yes | Why this metric, why this direction — the reasoning a reviewer checks before signing off. |
 | `proposals[].data_requests` | list<string> | yes | IDs of `data-request.yaml` documents that will supply the numbers. May be empty if not yet requested. |
+| `proposals[].risk_flag` | boolean | no | Set when this proposal is judged risky enough to warrant early experimentation before the full post-window readout — by `framing-metrics`' own judgment (from a matched pre-ship readiness finding) or set/cleared directly by a human. |
+| `proposals[].risk_reason` | string | required if `risk_flag` is `true` | Human-readable citation of why — names the specific readiness finding or reasoning that triggered the flag. Never present without `risk_flag: true`. |
 | `gaps` | list<object> | yes | Changes that cannot be proposed on yet. May be empty. |
 | `gaps[].change_id` | string | yes | The blocked change's id. |
 | `gaps[].note` | string | yes | Why it's blocked and what would unblock it. |
@@ -61,7 +63,7 @@ gaps:
       register it and backfill before this change is measurable.
 ```
 
-Full example (two `proposals[]`, two `gaps[]`): [`spec/examples/metric-proposals.yaml`](examples/metric-proposals.yaml).
+Full example (two `proposals[]`, two `gaps[]`, one of the two carrying `risk_flag`/`risk_reason` to illustrate the optional field pair): [`spec/examples/metric-proposals.yaml`](examples/metric-proposals.yaml).
 
 ## Cross-references
 

@@ -1,3 +1,11 @@
 examples/.build/
 __pycache__/
+*.pyc
 evals/.results/
+signals/ux-reports/
+.ux-report-tmp/
+dry-runs/
+.playwright-mcp/
+.worktrees/
+.claude/
+.DS_Store

@@ -1,0 +1,16 @@
+{
+  "name": "pm-workflow-skills",
+  "owner": {
+    "name": "Pranay Agrawal"
+  },
+  "metadata": {
+    "description": "ship-to-signal: Claude Code skills that close the loop from shipping to knowing what happened."
+  },
+  "plugins": [
+    {
+      "name": "ship-to-signal",
+      "source": "./",
+      "description": "Usability audits, release-to-signal pipeline, experiment design/documentation, and launch announcements."
+    }
+  ]
+}

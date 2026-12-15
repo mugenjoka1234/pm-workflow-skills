@@ -1,0 +1,12 @@
+{
+  "name": "ship-to-signal",
+  "version": "0.2.0",
+  "description": "Readiness through post-ship signal: usability audits, release-to-metric framing, impact measurement, experiment design and documentation, and launch announcements. Reasoning layer only; your data stack stays yours.",
+  "author": {
+    "name": "Pranay Agrawal",
+    "url": "https://github.com/mugenjoka1234"
+  },
+  "repository": "https://github.com/mugenjoka1234/pm-workflow-skills",
+  "license": "MIT",
+  "keywords": ["product-management", "metrics", "experimentation", "release-notes", "usability-audit", "guardrails"]
+}
